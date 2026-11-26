@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hack Box Simulator (K = 81)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#e3e8ee;--panel:#f9fbfd;--ink:#0f1a26;--mute:#566676;--line:#c3cdd8;--accent:#2f6bff;--key:#b45309;--ok:#15803d;--bad:#b91c1c;--screen:#fbfbf7;--code:#eef2f6;--shadow:0 1px 0 #fff inset,0 10px 28px rgba(15,26,38,.09);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b111a;--panel:#131c29;--ink:#e8eef5;--mute:#8da0b4;--line:#243246;--accent:#6ea0ff;--key:#ffb020;--ok:#34d399;--bad:#f87171;--screen:#f2f2ec;--code:#0d1520;--shadow:0 12px 32px rgba(0,0,0,.45)}}
+:root[data-theme="dark"]{--bg:#0b111a;--panel:#131c29;--ink:#e8eef5;--mute:#8da0b4;--line:#243246;--accent:#6ea0ff;--key:#ffb020;--ok:#34d399;--bad:#f87171;--screen:#f2f2ec;--code:#0d1520;--shadow:0 12px 32px rgba(0,0,0,.45)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:32px 20px 56px}
+h1{font-size:clamp(26px,4.4vw,40px);font-weight:600;letter-spacing:-.02em;line-height:1.15;margin:0 0 10px}
+.kchip{display:inline-block;vertical-align:middle;margin-left:10px;padding:3px 12px;border:1px solid var(--accent);color:var(--accent);border-radius:999px;font-size:15px;letter-spacing:0}
+.sub{max-width:66ch;font-size:16px;color:var(--mute);margin:0 0 26px}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;margin-bottom:22px}
+@media (max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow)}
+.card h2{font-size:14px;font-weight:600;color:var(--mute);margin:0 0 14px}
+aside .card{margin-bottom:22px}aside .card:last-child{margin-bottom:0}
+.bezel{position:relative;padding:20px 20px 34px;border-radius:20px;background:#1a2331;border:1px solid #2e3d54;box-shadow:inset 0 2px 10px rgba(0,0,0,.5)}
+canvas{display:block;width:100%;height:auto;aspect-ratio:2/1;background:var(--screen);image-rendering:pixelated;border:2px solid #05080d;border-radius:4px;box-shadow:0 0 0 1px #34455e}
+.bezel::after{content:"HACK-81";position:absolute;left:24px;bottom:10px;font:600 11px "IBM Plex Mono",monospace;letter-spacing:.14em;color:#7d92ad}
+.led{position:absolute;right:24px;bottom:13px;width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:10px 16px;cursor:pointer;box-shadow:0 2px 0 var(--line);transition:transform .08s,box-shadow .08s}
+button:hover{border-color:var(--accent)}
+button:active{transform:translateY(2px);box-shadow:none}
+button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+#hold{touch-action:none;user-select:none;-webkit-user-select:none;min-width:220px;padding:14px 22px;font-size:16px;border:1px solid var(--key);color:var(--key);border-bottom-width:4px;box-shadow:none}
+#hold.down{background:var(--key);color:#111;transform:translateY(2px);border-bottom-width:2px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+.keycap-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.lbl{color:var(--mute);font-size:15px}
+.keycap{min-width:120px;text-align:center;font-size:40px;line-height:1;padding:14px 20px;border-radius:12px;background:var(--bg);border:1px solid var(--line);border-bottom-width:5px;color:var(--mute);font-weight:600}
+.keycap.lit{background:var(--key);border-color:color-mix(in srgb,var(--key) 70%,#000);color:#111}
+table{width:100%;border-collapse:collapse}
+td{padding:9px 0;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+td:first-child{color:var(--mute)}td:last-child{text-align:right}
+.status.ok{color:var(--ok)}
+.note{color:var(--mute);font-size:13px;line-height:1.55;margin:12px 0 0}
+select{font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tab{border:0;border-bottom:3px solid transparent;border-radius:8px 8px 0 0;box-shadow:none;background:none;color:var(--mute);padding:10px 14px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.pane{display:none}.pane.on{display:block}
+textarea,pre.code{width:100%;height:420px;margin:0;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--code);color:var(--ink);font:13px/1.55 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;overflow:auto;white-space:pre;tab-size:4;resize:vertical}
+.msg{min-height:22px;font-size:14px}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.legend div{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--mute)}
+.legend b{display:block;color:var(--ink);font-size:15px}
+</style>
+<style>
+body{background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:24px 24px;background-attachment:fixed}
+main{max-width:1160px;padding:44px 24px 72px}
+h1{font-size:clamp(30px,5vw,50px);margin-bottom:14px}
+.kchip{font-size:16px;padding:4px 14px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.sub{max-width:70ch;font-size:17px;line-height:1.6;margin-bottom:34px}
+.grid{gap:26px;margin-bottom:26px}
+.card{padding:26px;border-radius:18px}
+.card h2{font-size:15px;margin-bottom:18px}
+aside .card{margin-bottom:26px}aside .card:last-child{margin-bottom:0}
+.bezel{padding:28px 28px 44px;border-radius:26px;background:linear-gradient(160deg,#27344a,#131a26);box-shadow:inset 0 2px 0 rgba(255,255,255,.07),inset 0 -8px 20px rgba(0,0,0,.45),0 20px 44px rgba(0,0,0,.3)}
+.bezel::after{left:30px;bottom:14px}.led{right:30px;bottom:17px}
+.scrwrap{position:relative}
+canvas{box-shadow:0 0 0 1px #3a4d69,0 0 28px rgba(110,160,255,.2)}
+.ghost{position:absolute;left:0;top:31.640625%;width:6.25%;height:7.8125%;border:1.5px dashed var(--accent);pointer-events:none;box-sizing:border-box}
+.bar{margin-top:22px;gap:12px}
+button.primary{box-shadow:0 2px 0 color-mix(in srgb,var(--accent) 55%,#000)}
+#hold{box-shadow:0 0 0 3px color-mix(in srgb,var(--key) 16%,transparent)}
+.keycap{font-size:48px;min-width:140px;padding:16px 22px;border-radius:14px}
+.legend{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:22px}
+.legend div{padding:16px 18px;border-radius:14px}
+.legend b{font:600 24px "IBM Plex Mono",monospace;color:var(--accent);margin-bottom:2px}
+.tabs{display:inline-flex;gap:4px;padding:5px;background:var(--code);border:1px solid var(--line);border-radius:12px;margin-bottom:18px}
+.tab{border:0;border-radius:9px;padding:9px 18px;box-shadow:none}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--panel);color:var(--ink);border:0;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+textarea,pre.code{height:440px;font-size:13.5px;border-left:4px solid var(--accent);border-radius:12px;padding:18px}
+td{padding:11px 0}
+canvas{touch-action:none;cursor:ns-resize}
+.posbar{display:flex;align-items:center;gap:10px;flex-basis:100%;flex-wrap:wrap}
+.posbar input[type=range]{flex:1;min-width:150px;accent-color:var(--accent)}
+.posbar button{padding:6px 12px}
+#rowout{min-width:36px;text-align:right}
+</style>
+</head>
+<body>
+<main>
+<h1>Hack computer: box on keypress <span class="kchip mono">K = 81</span></h1>
+<p class="sub">A working Hack computer in your browser. Write <span class="mono">Box.asm</span>, assemble it with the same two-pass algorithm as <span class="mono">assembler.py</span>, and watch the machine code draw the box. Row 81, 20 rows tall, 32 pixels wide, at the left edge.</p>
+
+<div class="grid">
+  <section class="card">
+    <h2>Screen (512 × 256)</h2>
+    <div class="bezel"><i class="led"></i><div class="scrwrap"><canvas id="scr" width="512" height="256" aria-label="Hack screen"></canvas><i class="ghost" id="ghost" title="Target area for K = 81"></i></div></div>
+    <div class="bar">
+      <button id="run" class="primary">Pause</button>
+      <button id="reset">Reset</button>
+      <button id="hold">Hold key Q (code 81)</button>
+      <label class="lbl">Speed <select id="speed"><option value="2000">Slow</option><option value="20000" selected>Fast</option><option value="100000">Very fast</option></select></label>
+      <div class="posbar"><span class="lbl">Box row</span><button id="rowup" aria-label="Move box up">▲</button><input type="range" id="rowrng" min="0" max="236" value="81" aria-label="Box start row"><button id="rowdn" aria-label="Move box down">▼</button><b class="mono" id="rowout">81</b><button id="rowhome">Back to row 81</button></div>
+    </div>
+    <p class="note">Hold the button, or press and hold any key on your keyboard. Every key reads as 81, which draws the box. Releasing it erases the box. Drag on the screen, or use the row controls, to move the box wherever you want.</p>
+  </section>
+  <aside>
+    <div class="card">
+      <h2>Keyboard</h2>
+      <div class="keycap-row"><span class="lbl">Key</span><b id="kname" class="keycap mono">none</b><span class="lbl">Char code</span><b id="kcode" class="keycap mono" style="min-width:96px">0</b></div>
+    </div>
+    <div class="card">
+      <h2>Registers and memory</h2>
+      <table class="mono">
+        <tr><td>PC</td><td id="rpc">0</td></tr>
+        <tr><td>A</td><td id="ra">0</td></tr>
+        <tr><td>D</td><td id="rd">0</td></tr>
+        <tr><td>RAM[24576] (KBD)</td><td id="rkbd">0</td></tr>
+        <tr><td>color (RAM[16])</td><td id="r16">0</td></tr>
+        <tr><td>addr (RAM[17])</td><td id="r17">0</td></tr>
+        <tr><td>rows (RAM[18])</td><td id="r18">0</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Box check</h2>
+      <table class="mono">
+        <tr><td>Expected rows</td><td id="erows">81 to 100</td></tr>
+        <tr><td>Expected width</td><td>32 px (2 words)</td></tr>
+        <tr><td>Start address</td><td id="eaddr">18976</td></tr>
+        <tr><td>Black words now</td><td id="cwords">0</td></tr>
+        <tr><td>Rows drawn</td><td id="crows">none</td></tr>
+        <tr><td>Status</td><td id="cstat" class="status">Waiting for a key</td></tr>
+      </table>
+    </div>
+  </aside>
+</div>
+
+<section class="card">
+  <h2>Program and assembler</h2>
+  <div class="legend">
+    <div><b>35 instructions</b>Box.hack size</div>
+    <div><b>18976</b>16384 + 32 × 81</div>
+    <div><b>81 mod 3 = 0</b>symbols.txt feature</div>
+    <div><b>81 mod 4 = 1</b>2 words per row</div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-p="asm" aria-selected="true">Box.asm</button>
+    <button class="tab" role="tab" data-p="py" aria-selected="false">assembler.py</button>
+    <button class="tab" role="tab" data-p="hack" aria-selected="false">Box.hack</button>
+    <button class="tab" role="tab" data-p="sym" aria-selected="false">symbols.txt</button>
+  </div>
+  <div class="pane on" id="p-asm"><textarea id="src" spellcheck="false" aria-label="Box.asm source">// Box.asm  -  K = 81
+// Start row  = 81            -> start address = SCREEN + 32*81 = 16384 + 2592 = 18976
+// Height     = 20 rows       (rows 81..100)
+// Width      = 16*((81 mod 4)+1) = 32 pixels = 2 words per row
+// Key pressed -> black box, key released -> box erased (checked forever)
+
+(LOOP)
+    @KBD
+    D=M
+    @DRAW
+    D;JNE           // key pressed? -> go draw
+
+    @color          // no key: colour = 0 (white)
+    M=0
+    @PAINT
+    0;JMP
+
+(DRAW)
+    @color          // key: colour = -1 (black)
+    M=-1
+
+(PAINT)
+    @18976          // addr = first word of row 81
+    D=A
+    @addr
+    M=D
+    @20             // rows = 20
+    D=A
+    @rows
+    M=D
+
+(ROW)
+    @color
+    D=M
+    @addr
+    A=M
+    M=D             // word 0 (pixels 0-15)
+    A=A+1
+    M=D             // word 1 (pixels 16-31)
+
+    @32             // addr = addr + 32 (next row)
+    D=A
+    @addr
+    M=D+M
+
+    @rows
+    MD=M-1          // rows--
+    @ROW
+    D;JGT           // more rows left?
+
+    @LOOP
+    0;JMP
+</textarea></div>
+  <div class="pane" id="p-py"><pre class="code" id="pytxt"></pre></div>
+  <div class="pane" id="p-hack"><pre class="code" id="hacktxt"></pre></div>
+  <div class="pane" id="p-sym"><pre class="code" id="symtxt"></pre></div>
+  <div class="bar">
+    <button id="asmbtn" class="primary">Assemble and load</button>
+    <button id="restore">Restore original Box.asm</button>
+    <button id="copy">Copy this tab</button>
+    <span class="msg" id="msg" role="status"></span>
+  </div>
+  <p class="note">Edit Box.asm and press Assemble and load. For example, change @18976 to 19584 to move the box down to row 100. The assembler tab is the Python source; the page runs the same two passes in JavaScript.</p>
+</section>
+</main>
+<script type="text/plain" id="pysrc">
+#!/usr/bin/env python3
+"""
+assembler.py - Two-pass Hack assembler (Nand to Tetris, Capstone)
+Extra feature (K = 81, K mod 3 = 0): writes all labels and variables
+with their addresses to symbols.txt.
+
+Usage:  python assembler.py Prog.asm      ->  Prog.hack + symbols.txt
+"""
+import sys
+import os
+
+# ---------- lookup tables ----------
+COMP = {
+    "0": "0101010", "1": "0111111", "-1": "0111010",
+    "D": "0001100", "A": "0110000", "!D": "0001101", "!A": "0110001",
+    "-D": "0001111", "-A": "0110011", "D+1": "0011111", "A+1": "0110111",
+    "D-1": "0001110", "A-1": "0110010", "D+A": "0000010", "D-A": "0010011",
+    "A-D": "0000111", "D&A": "0000000", "D|A": "0010101",
+    "M": "1110000", "!M": "1110001", "-M": "1110011", "M+1": "1110111",
+    "M-1": "1110010", "D+M": "1000010", "D-M": "1010011", "M-D": "1000111",
+    "D&M": "1000000", "D|M": "1010101",
+}
+DEST = {"": "000", "M": "001", "D": "010", "MD": "011",
+        "A": "100", "AM": "101", "AD": "110", "AMD": "111"}
+JUMP = {"": "000", "JGT": "001", "JEQ": "010", "JGE": "011",
+        "JLT": "100", "JNE": "101", "JLE": "110", "JMP": "111"}
+
+PREDEFINED = {"SP": 0, "LCL": 1, "ARG": 2, "THIS": 3, "THAT": 4,
+              "SCREEN": 16384, "KBD": 24576}
+for i in range(16):
+    PREDEFINED["R%d" % i] = i
+
+
+def clean(line):
+    """Remove comments and all whitespace."""
+    line = line.split("//")[0]
+    return "".join(line.split())
+
+
+def first_pass(lines):
+    """Record (LABEL) -> address of the next real instruction.
+    Returns (symbols, instructions)."""
+    symbols = dict(PREDEFINED)
+    instructions = []
+    for lineno, raw in enumerate(lines, 1):
+        line = clean(raw)
+        if not line:
+            continue
+        if line.startswith("(") and line.endswith(")"):
+            label = line[1:-1]
+            if label in symbols:
+                print("Warning: line %d: label '%s' already defined" % (lineno, label))
+            symbols[label] = len(instructions)   # next instruction's address
+        else:
+            instructions.append((lineno, line))
+    return symbols, instructions
+
+
+def encode_c(line, lineno):
+    dest, comp, jump = "", line, ""
+    if "=" in line:
+        dest, comp = line.split("=", 1)
+    if ";" in comp:
+        comp, jump = comp.split(";", 1)
+    if dest not in DEST or comp not in COMP or jump not in JUMP:
+        raise ValueError("Line %d: invalid instruction '%s'" % (lineno, line))
+    return "111" + COMP[comp] + DEST[dest] + JUMP[jump]
+
+
+def second_pass(instructions, symbols):
+    """Translate to binary; allocate variables from RAM 16 upward."""
+    out = []
+    next_var = 16
+    variables = {}
+    for lineno, line in instructions:
+        if line.startswith("@"):
+            sym = line[1:]
+            if sym.isdigit():
+                value = int(sym)
+            else:
+                if sym not in symbols:           # new variable
+                    symbols[sym] = next_var
+                    variables[sym] = next_var
+                    next_var += 1
+                value = symbols[sym]
+            out.append(format(value, "016b"))
+        else:
+            out.append(encode_c(line, lineno))
+    return out, variables
+
+
+def write_symbols(path, symbols, variables):
+    """Extra feature (K mod 3 = 0): save labels and variables."""
+    labels = {k: v for k, v in symbols.items()
+              if k not in PREDEFINED and k not in variables}
+    with open(path, "w") as f:
+        f.write("# LABELS (ROM instruction addresses)\n")
+        for name, addr in sorted(labels.items(), key=lambda x: x[1]):
+            f.write("%s = %d\n" % (name, addr))
+        f.write("\n# VARIABLES (RAM addresses)\n")
+        for name, addr in sorted(variables.items(), key=lambda x: x[1]):
+            f.write("%s = %d\n" % (name, addr))
+
+
+def main():
+    if len(sys.argv) != 2:
+        print("Usage: python assembler.py File.asm")
+        sys.exit(1)
+    src = sys.argv[1]
+    with open(src) as f:
+        lines = f.read().splitlines()
+
+    symbols, instructions = first_pass(lines)
+    try:
+        binary, variables = second_pass(instructions, symbols)
+    except ValueError as e:
+        print(e)
+        sys.exit(1)
+
+    base = os.path.splitext(src)[0]
+    with open(base + ".hack", "w") as f:
+        f.write("\n".join(binary) + "\n")
+    write_symbols(os.path.join(os.path.dirname(os.path.abspath(src)), "symbols.txt"),
+                  symbols, variables)
+    print("Wrote %s.hack (%d instructions) and symbols.txt" % (base, len(binary)))
+
+
+if __name__ == "__main__":
+    main()
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const ORIGINAL=$("src").value;
+$("pytxt").textContent=$("pysrc").textContent.replace(/^\n/,"");
+
+/* ---------- assembler (same algorithm as assembler.py) ---------- */
+const COMP={"0":"0101010","1":"0111111","-1":"0111010","D":"0001100","A":"0110000","!D":"0001101","!A":"0110001","-D":"0001111","-A":"0110011","D+1":"0011111","A+1":"0110111","D-1":"0001110","A-1":"0110010","D+A":"0000010","D-A":"0010011","A-D":"0000111","D&A":"0000000","D|A":"0010101","M":"1110000","!M":"1110001","-M":"1110011","M+1":"1110111","M-1":"1110010","D+M":"1000010","D-M":"1010011","M-D":"1000111","D&M":"1000000","D|M":"1010101"};
+const DEST={"":"000","M":"001","D":"010","MD":"011","A":"100","AM":"101","AD":"110","AMD":"111"};
+const JUMP={"":"000","JGT":"001","JEQ":"010","JGE":"011","JLT":"100","JNE":"101","JLE":"110","JMP":"111"};
+const PRE={SP:0,LCL:1,ARG:2,THIS:3,THAT:4,SCREEN:16384,KBD:24576};
+for(let i=0;i<16;i++)PRE["R"+i]=i;
+
+function assemble(text){
+  const symbols=Object.assign({},PRE), ins=[], errors=[];
+  text.split("\n").forEach((raw,n)=>{               // pass 1: labels
+    const l=raw.split("//")[0].replace(/\s+/g,""); if(!l)return;
+    if(l[0]==="("&&l.endsWith(")")) symbols[l.slice(1,-1)]=ins.length;
+    else ins.push([n+1,l]);
+  });
+  const out=[], vars={}; let next=16;
+  for(const [n,l] of ins){                           // pass 2: binary
+    if(l[0]==="@"){
+      const s=l.slice(1);
+      if(!s){errors.push("Line "+n+": invalid instruction");continue}
+      let v;
+      if(/^\d+$/.test(s)){v=+s; if(v>32767){errors.push("Line "+n+": address too large");continue}}
+      else{ if(!(s in symbols)){symbols[s]=next;vars[s]=next++} v=symbols[s]}
+      out.push(v.toString(2).padStart(16,"0"));
+    }else{
+      let d="",c=l,j="";
+      if(c.includes("=")){[d,c]=[c.split("=")[0],c.slice(c.indexOf("=")+1)]}
+      if(c.includes(";")){[c,j]=[c.split(";")[0],c.slice(c.indexOf(";")+1)]}
+      if(!(d in DEST)||!(c in COMP)||!(j in JUMP)){errors.push("Line "+n+": invalid instruction '"+l+"'");continue}
+      out.push("111"+COMP[c]+DEST[d]+JUMP[j]);
+    }
+  }
+  if(errors.length) throw errors;
+  const labels=Object.keys(symbols).filter(k=>!(k in PRE)&&!(k in vars)).sort((a,b)=>symbols[a]-symbols[b]);
+  let sym="# LABELS (ROM instruction addresses)\n"+labels.map(k=>k+" = "+symbols[k]).join("\n");
+  sym+="\n\n# VARIABLES (RAM addresses)\n"+Object.keys(vars).map(k=>k+" = "+vars[k]).join("\n")+"\n";
+  return {bin:out,sym};
+}
+
+/* ---------- Hack machine ---------- */
+const SCREEN=16384, KBD=24576;
+let rom=[], romOrig=[], startIdx=-1, baseRow=81, row0=81;
+let ram=new Int16Array(32768), A=0, D=0, pc=0, dirty=true, running=true;
+const cv=$("scr"), ctx=cv.getContext("2d"), img=ctx.createImageData(512,256);
+
+function step(){
+  const i=rom[pc]; if(i===undefined){running=false;return}
+  if(!(i&0x8000)){A=i;pc++;return}
+  const oldA=A, y0=(i&0x1000)?ram[oldA]:oldA;
+  let x=(i&0x800)?0:D; if(i&0x400)x=~x;
+  let y=(i&0x200)?0:y0; if(i&0x100)y=~y;
+  let o=(i&0x80)?x+y:x&y; if(i&0x40)o=~o;
+  o=(o<<16)>>16;
+  if(i&8){ram[oldA]=o; if(oldA>=SCREEN&&oldA<KBD)dirty=true}
+  if(i&0x10)D=o;
+  if(i&0x20)A=o;
+  const jmp=((i&4)&&o<0)||((i&2)&&o===0)||((i&1)&&o>0);
+  pc=jmp?oldA:pc+1;
+}
+
+function drawScreen(){
+  const d=img.data; d.fill(0);
+  let black=0, rows=new Set(), cols=new Set();
+  for(let w=0;w<8192;w++){
+    const v=ram[SCREEN+w]&0xffff; if(!v)continue;
+    black++; rows.add(w>>5); cols.add(w&31);
+    const row=w>>5, x0=(w&31)*16;
+    for(let b=0;b<16;b++) if(v&(1<<b)) d[(row*512+x0+b)*4+3]=255;
+  }
+  ctx.clearRect(0,0,512,256); ctx.putImageData(img,0,0);
+  const r=[...rows].sort((a,b)=>a-b), c=[...cols].sort((a,b)=>a-b);
+  $("cwords").textContent=black;
+  $("crows").textContent=r.length?r[0]+" to "+r[r.length-1]:"none";
+  const st=$("cstat");
+  if(!black){st.textContent="Erased";st.className="status"}
+  else if(r[0]===row0&&r[r.length-1]===row0+19&&r.length===20&&c.length===2&&c[0]===0&&c[1]===1&&black===40){st.textContent="Correct box";st.className="status ok"}
+  else{st.textContent="Drawing";st.className="status"}
+}
+
+function updateInfo(){
+  $("rpc").textContent=pc; $("ra").textContent=A; $("rd").textContent=D;
+  $("rkbd").textContent=ram[KBD]; $("r16").textContent=ram[16]; $("r17").textContent=ram[17]; $("r18").textContent=ram[18];
+}
+
+function setKey(code){
+  $("erows").textContent=row0+" to "+(row0+19); $("eaddr").textContent=SCREEN+32*row0; $("ghost").style.top=(row0/256*100)+"%"; $("rowrng").value=row0; $("rowout").textContent=row0;
+  ram[KBD]=code;
+  $("kname").textContent=code?code:"none"; $("kcode").textContent=code;
+  $("kname").classList.toggle("lit",!!code); $("kcode").classList.toggle("lit",!!code);
+}
+
+function loadRom(bin){
+  romOrig=bin.map(s=>parseInt(s,2));
+  startIdx=romOrig.findIndex(v=>v>=SCREEN&&v<KBD);          // first @screen-address instruction
+  baseRow=startIdx>=0?Math.floor((romOrig[startIdx]-SCREEN)/32):81;
+  resetMachine();
+}
+function resetMachine(){
+  rom=romOrig.slice(); row0=baseRow;
+  ram.fill(0); A=D=pc=0; dirty=true; running=true;
+  $("run").textContent="Pause"; $("run").classList.add("primary");
+  setKey(0);
+}
+function build(){
+  const msg=$("msg");
+  try{
+    const r=assemble($("src").value);
+    $("hacktxt").textContent=r.bin.join("\n")+"\n"; $("symtxt").textContent=r.sym;
+    loadRom(r.bin);
+    msg.className="msg ok"; msg.textContent="Assembled "+r.bin.length+" instructions and loaded them into the ROM.";
+  }catch(e){
+    msg.className="msg bad"; msg.textContent=Array.isArray(e)?e.join("  "):String(e);
+  }
+}
+
+function frame(){
+  if(running){const n=+$("speed").value; for(let k=0;k<n;k++)step()}
+  if(dirty){drawScreen();dirty=false}
+  updateInfo(); requestAnimationFrame(frame);
+}
+
+/* ---------- controls ---------- */
+const hold=$("hold");
+hold.addEventListener("pointerdown",e=>{e.preventDefault();hold.setPointerCapture(e.pointerId);hold.classList.add("down");setKey(81)});
+const rel=()=>{hold.classList.remove("down");setKey(0)};
+hold.addEventListener("pointerup",rel); hold.addEventListener("pointercancel",rel);
+hold.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();if(!e.repeat){hold.classList.add("down");setKey(81)}}});
+hold.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter")rel()});
+const typing=()=>document.activeElement&&document.activeElement.tagName==="TEXTAREA";
+$("rowrng").addEventListener("change",()=>$("rowrng").blur());
+addEventListener("keydown",e=>{
+  if(typing()||document.activeElement===hold||e.ctrlKey||e.metaKey||e.altKey||e.key==="F5"||e.key==="F12")return;
+  e.preventDefault(); setKey(81);
+});
+addEventListener("keyup",e=>{if(!typing()&&document.activeElement!==hold)setKey(0)});
+$("run").addEventListener("click",()=>{running=!running;$("run").textContent=running?"Pause":"Run";$("run").classList.toggle("primary",running)});
+$("reset").addEventListener("click",resetMachine);
+function setRow(r){r=Math.max(0,Math.min(236,Math.round(r)));if(startIdx<0||r===row0)return;row0=r;rom[startIdx]=SCREEN+32*r;ram.fill(0,SCREEN,KBD);dirty=true;setKey(ram[KBD])}
+$("rowrng").addEventListener("input",e=>setRow(+e.target.value));
+$("rowup").addEventListener("click",()=>setRow(row0-1));
+$("rowdn").addEventListener("click",()=>setRow(row0+1));
+$("rowhome").addEventListener("click",()=>setRow(baseRow));
+let drag=false;
+const fromY=e=>{const b=cv.getBoundingClientRect();setRow((e.clientY-b.top)/b.height*256-10)};
+cv.addEventListener("pointerdown",e=>{drag=true;cv.setPointerCapture(e.pointerId);fromY(e)});
+cv.addEventListener("pointermove",e=>{if(drag)fromY(e)});
+cv.addEventListener("pointerup",()=>{drag=false});
+cv.addEventListener("pointercancel",()=>{drag=false});
+$("asmbtn").addEventListener("click",build);
+$("restore").addEventListener("click",()=>{$("src").value=ORIGINAL;build()});
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===t));
+  document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id==="p-"+t.dataset.p));
+}));
+$("copy").addEventListener("click",()=>{
+  const on=document.querySelector(".pane.on"), el=on.querySelector("textarea,pre"), txt=el.value!==undefined&&el.tagName==="TEXTAREA"?el.value:el.textContent;
+  const ok=()=>{$("msg").className="msg ok";$("msg").textContent="Copied."};
+  const fail=()=>{try{const r=document.createRange();r.selectNodeContents(el);getSelection().removeAllRanges();getSelection().addRange(r)}catch(_){ } $("msg").className="msg";$("msg").textContent="Selected. Press Ctrl+C to copy."};
+  try{navigator.clipboard.writeText(txt).then(ok,fail)}catch(_){fail()}
+});
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{dirty=true});
+build(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
